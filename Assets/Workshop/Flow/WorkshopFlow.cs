@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,8 +7,8 @@ namespace WorkshopVR
 {
     /// <summary>
     /// 唯一的拆卸进度与复位逻辑。
-    /// 第一批接口版在合法选择后立即对齐 endPose，尚无过渡动画；公开接口与
-    /// 事件顺序按项目手册固定，后续阶段只替换动作实现，不改接口。
+    /// 合法选择后锁定 Busy，按 movingRoot → via… → endPose 串行运动；每段均分
+    /// seconds，世界姿态 Lerp/Slerp，末帧精确对齐。到位后才推进 Last 与下一步。
     /// </summary>
     [DisallowMultipleComponent]
     public class WorkshopFlow : MonoBehaviour
@@ -34,6 +35,9 @@ namespace WorkshopVR
         private bool _hasEnabledBefore;
         private int _index;
         private int _round;
+        private Coroutine _moveRoutine;
+        private bool _hitStateDirty;
+        private int _desiredHitIndex = -1;
 
         private void Awake()
         {
@@ -59,9 +63,20 @@ namespace WorkshopVR
 
         private void OnDisable()
         {
-            // 让禁用前尚未完成的操作失效。本批为瞬间到位，没有协程需要停止；
-            // 再次启用时 OnEnable 会调用 ResetAll 恢复初始姿态。
+            // 让禁用前尚未完成的操作失效并停止协程；再次启用时 OnEnable 会调用
+            // ResetAll 恢复初始姿态。
             _round++;
+            StopMoveRoutine();
+            _hitStateDirty = false;
+        }
+
+        private void LateUpdate()
+        {
+            // 统一在安全时机刷新命中根，避免在 XRI 选择回调中禁用回调自身。
+            if (_hitStateDirty)
+            {
+                ApplyHitRootsNow(_desiredHitIndex);
+            }
         }
 
         /// <summary>
@@ -101,32 +116,18 @@ namespace WorkshopVR
             StepSpec step = steps[_index];
             int round = _round;
 
-            // 开动：先锁住重复输入并停用普通命中区，当前 Id 与 Step 保持不变。
-            ApplyHitRoots(-1);
+            // 开动：立即锁住重复输入并发布 Busy；Id、Step、Last 仍指向当前件。
+            // 普通命中根只做延迟切换，不在当前选择回调里直接 SetActive。
+            RequestHitRoots(-1);
             Publish(Current.Id, Current.Last, Current.Step, Current.Total, true, false, Current.Cue, Current.Tint);
 
-            // 重置优先：若订阅者在 Busy 通知中重置或禁用了流程，本次旧操作不再落位。
+            // 重置优先：若订阅者在 Busy 通知中重置或禁用了流程，本次操作不再启动。
             if (round != _round)
             {
                 return true;
             }
 
-            // 第一批为瞬间到位：直接对齐终点，via 尚未参与运动。
-            SnapToEnd(step);
-
-            _index++;
-            if (_index < steps.Length)
-            {
-                StepSpec next = steps[_index];
-                ApplyHitRoots(_index);
-                Publish(next.id, step.id, _index + 1, steps.Length, false, false, next.cue, next.tint);
-            }
-            else
-            {
-                ApplyHitRoots(-1);
-                Publish(TargetId.None, step.id, steps.Length, steps.Length, false, true, null, null);
-            }
-
+            _moveRoutine = StartCoroutine(MoveStep(step, _index, round));
             return true;
         }
 
@@ -138,16 +139,20 @@ namespace WorkshopVR
         {
             EnsureInitialized();
             _round++;
+            StopMoveRoutine();
+            // 丢掉上一轮排队但尚未在 LateUpdate 执行的命中根切换。
+            _hitStateDirty = false;
 
             if (!_configurationValid)
             {
-                PublishIdle();
+                RequestHitRoots(-1);
+                PublishIdleState();
                 return;
             }
 
             RestoreInitialPoses();
             _index = 0;
-            ApplyHitRoots(0);
+            RequestHitRoots(0);
 
             StepSpec first = steps[0];
             Publish(first.id, TargetId.None, 1, steps.Length, false, false, first.cue, first.tint);
@@ -167,7 +172,8 @@ namespace WorkshopVR
             if (steps == null || steps.Length == 0)
             {
                 Debug.LogError("WorkshopFlow: steps 未配置（null 或为空），流程保持空闲，不会发布完成状态。", this);
-                PublishIdle();
+                ApplyHitRootsNow(-1);
+                PublishIdleState();
                 return;
             }
 
@@ -175,13 +181,14 @@ namespace WorkshopVR
             if (!ValidateSteps(out error))
             {
                 Debug.LogError("WorkshopFlow: steps 配置无效，流程保持空闲，不会发布完成状态：" + error, this);
-                PublishIdle();
+                ApplyHitRootsNow(-1);
+                PublishIdleState();
                 return;
             }
 
             CacheInitialPoses();
             _configurationValid = true;
-            ApplyHitRoots(0);
+            ApplyHitRootsNow(0);
 
             StepSpec first = steps[0];
             Publish(first.id, TargetId.None, 1, steps.Length, false, false, first.cue, first.tint);
@@ -353,14 +360,97 @@ namespace WorkshopVR
             }
         }
 
-        private static void SnapToEnd(StepSpec step)
+        private void StopMoveRoutine()
         {
-            // 保留原父级和缩放，只对齐世界位置与旋转；纯旋转的 Hood 也能到位。
-            step.movingRoot.SetPositionAndRotation(step.endPose.position, step.endPose.rotation);
+            if (_moveRoutine != null)
+            {
+                StopCoroutine(_moveRoutine);
+                _moveRoutine = null;
+            }
         }
 
-        private void ApplyHitRoots(int activeStepIndex)
+        private IEnumerator MoveStep(StepSpec step, int stepIndex, int round)
         {
+            Transform moving = step.movingRoot;
+            Transform[] via = step.via ?? Array.Empty<Transform>();
+            int segmentCount = via.Length + 1;
+            float segmentSeconds = Mathf.Max(0.0001f, step.seconds) / segmentCount;
+
+            for (int segment = 0; segment < segmentCount; segment++)
+            {
+                Transform target = segment < via.Length ? via[segment] : step.endPose;
+                Vector3 startPosition = moving.position;
+                Quaternion startRotation = moving.rotation;
+                Vector3 targetPosition = target.position;
+                Quaternion targetRotation = target.rotation;
+                float elapsed = 0f;
+
+                while (elapsed < segmentSeconds)
+                {
+                    if (round != _round)
+                    {
+                        yield break;
+                    }
+
+                    yield return null;
+
+                    if (round != _round)
+                    {
+                        yield break;
+                    }
+
+                    elapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(elapsed / segmentSeconds);
+                    float eased = Mathf.SmoothStep(0f, 1f, t);
+
+                    // 只改世界位置和旋转，保留原父级与缩放；零位移纯旋转也会正常走完。
+                    moving.position = Vector3.Lerp(startPosition, targetPosition, eased);
+                    moving.rotation = Quaternion.Slerp(startRotation, targetRotation, eased);
+                }
+
+                if (round != _round)
+                {
+                    yield break;
+                }
+
+                // 每段末尾精确落位，不依赖反复 Lerp 无限接近。
+                moving.SetPositionAndRotation(targetPosition, targetRotation);
+            }
+
+            if (round != _round)
+            {
+                yield break;
+            }
+
+            // 本协程已抵达：先清掉句柄，再写进度与发布，避免回调中的 ResetAll/重入误清后续句柄。
+            _moveRoutine = null;
+            int nextIndex = stepIndex + 1;
+            _index = nextIndex;
+
+            if (nextIndex < steps.Length)
+            {
+                StepSpec next = steps[nextIndex];
+                RequestHitRoots(nextIndex);
+                Publish(next.id, step.id, nextIndex + 1, steps.Length, false, false, next.cue, next.tint);
+            }
+            else
+            {
+                RequestHitRoots(-1);
+                Publish(TargetId.None, step.id, steps.Length, steps.Length, false, true, null, null);
+            }
+        }
+
+        private void RequestHitRoots(int activeStepIndex)
+        {
+            _desiredHitIndex = activeStepIndex;
+            _hitStateDirty = true;
+        }
+
+        private void ApplyHitRootsNow(int activeStepIndex)
+        {
+            _desiredHitIndex = activeStepIndex;
+            _hitStateDirty = false;
+
             if (steps == null)
             {
                 return;
@@ -382,9 +472,8 @@ namespace WorkshopVR
             }
         }
 
-        private void PublishIdle()
+        private void PublishIdleState()
         {
-            ApplyHitRoots(-1);
             Publish(TargetId.None, TargetId.None, 0, 0, false, false, null, null);
         }
 
