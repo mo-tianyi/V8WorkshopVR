@@ -14,12 +14,17 @@
 - 导入 TMP Essentials 与 XRI Starter Assets。
 - 构建并检查 Android/PICO 平台测试 APK。
 - 编写 README、环境固定版本和协作目录规则。
+- 在五人的 B/C/D/E 模块全部合并后，完成 A3 正式三步主场景总装。
+- 创建可重复执行的 `AFinalSceneBuilder`，自动绑定 B 工位、C 射线/命中、D Flow 和 E Guide。
+- 为 XR Origin 补充 `PXR_Manager` 与 Floor Tracking，构建正式三步 Android/PICO APK。
+- 将正式 APK 安装到 PICO Neo 3 并完成冷启动、PXR Loader 和运行时日志检查。
 
 ## 核心提交与 Pull Request
 
 - [A 个人平台核心提交 681bba9](https://github.com/mo-tianyi/V8WorkshopVR/commit/681bba967974d48969c276f3d8fbd8751195e102)
 - [A 平台 Pull Request #1](https://github.com/mo-tianyi/V8WorkshopVR/pull/1)
 - 合并提交：`ce498ab`，使用 Create a merge commit 保留原始功能提交。
+- A3 总装核心提交与 Pull Request 在合入后补充链接。
 
 ## 复现与证据
 
@@ -27,11 +32,16 @@
 2. 用 Unity `2022.3.62f3c1` 打开。
 3. 执行 `Workshop A/Configure Project and Create Scenes`。
 4. 执行 `Workshop A/Build Android Platform Smoke APK`。
-5. 核对 `Docs/A/Platform.md` 与本地 `Builds/platform_build_report.json`。
+5. 执行 `Workshop A/A3 - Build Final Three-Step Scene`。
+6. 执行 `Workshop A/A3 - Validate Final Scene`。
+7. 执行 `Workshop A/A3 - Build Final PICO Three-Step APK`。
+8. 核对 `Docs/A/Platform.md`、`Docs/A/Assembly.md` 与本地构建报告。
 
 当前真实结果：
 
 - 平台 APK 构建成功，0 errors。
 - APK 已核对包名、版本、Minimum API 29、ARM64。
-- 测试时 PICO 设备未连接 USB，安装与实际佩戴保持待测。
-- B/C/D/E 的最终资产、交互、流程和引导尚未交付，因此总装和完整课程验收不能提前标记完成。
+- 正式三步场景结构校验：3 步、4 目标、4 交互区、GuideView 同 Flow、PXR Manager 唯一且 Floor。
+- 正式三步 APK 构建成功，0 errors，已在 PICO Neo 3 OS 5.6.4 安装并冷启动。
+- PXR OpenXR Runtime 初始化成功，未发现 Unity 运行时异常或原生崩溃。
+- 实际佩戴后的三步操作、读字、帧率和复位复测仍需在头显内人工完成，因此暂不标记为完整真机验收通过。

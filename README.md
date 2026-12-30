@@ -2,17 +2,17 @@
 
 Unity 2022.3 与 PICO Neo 3 的 V8 发动机引导拆卸课程项目。五人分别负责平台与总装、建模、手柄交互、流程逻辑和中文引导。
 
-> 当前仓库处于 A 平台基线阶段。B/C/D/E 的正式模型、交互、流程和引导模块合入后再更新“完整演示状态”。
+> 当前仓库已经完成五人模块合并和 A 的三步首演主场景总装。正式三步 APK 已构建并安装到 PICO Neo 3；头显内实际手柄操作、帧率与读字仍需佩戴联调。
 
 ## 当前状态
 
 | 模块 | 负责人 | 状态 |
 |---|---|---|
-| Public 仓库、Unity/Android/PICO 基线、主场景、平台测试包 | A | 已完成平台候选版 |
-| 车间、车盖、V8、线束、工作台和姿态点 | B | 待提交 |
-| 右手射线、命中区和单次选择 | C | 待提交 |
-| `WorkshopFlow`、顺序、动作和复位 | D | 待提交 |
-| 中文、箭头、高亮与真机测试 | E | 待提交 |
+| Public 仓库、平台、正式三步总装、APK 构建与设备安装 | A | 三步场景已接线；真机佩戴联调待做 |
+| 车间、车盖、V8、线束、工作台和姿态点 | B | 已合入 `main` |
+| 右手射线、命中区和单次选择 | C | 已合入 `main` |
+| `WorkshopFlow`、串行动作、中断与复位 | D | 已合入 `main` |
+| 中文、箭头、高亮和编辑器验收 | E | 已合入 `main`；头显读字待测 |
 
 ## 环境
 
@@ -37,17 +37,21 @@ Unity 2022.3 与 PICO Neo 3 的 V8 发动机引导拆卸课程项目。五人分
 
 Android 工具链对中文路径存在限制，请勿把 Unity 工程放在中文目录。
 
-## A 的平台场景
+## 正式总装场景
 
-- `Assets/Workshop/Main/Workshop.unity`：带地面、灯、占位车头、临时预览相机的主场景基线。
+- `Assets/Workshop/Main/Workshop.unity`：三步首演正式场景，包含 `PF_Workbay`、`PF_Rig`、`PF_Guide`、`Flow`、`Hit_Hood`、`Hit_Engine`、双盒 `Hit_Harness` 和常驻 `ResetSign`。
 - `Assets/Workshop/Tests/A/A_PlatformSmoke.unity`：带地面、方块、唯一 XR 相机与 `PXR_Manager` 的平台启动测试场景。
-- `Assets/Workshop/Platform/Editor/AProjectSetup.cs`：可重复执行的 A 平台配置和构建工具。
+- `Assets/Workshop/Platform/Editor/AProjectSetup.cs`：A 平台配置与早期平台测试包构建工具。
+- `Assets/Workshop/Platform/Editor/AFinalSceneBuilder.cs`：A3 正式三步场景总装、校验和完整 APK 构建工具。
 
 Unity 菜单：
 
 ```text
 Workshop A/Configure Project and Create Scenes
 Workshop A/Build Android Platform Smoke APK
+Workshop A/A3 - Build Final Three-Step Scene
+Workshop A/A3 - Validate Final Scene
+Workshop A/A3 - Build Final PICO Three-Step APK
 ```
 
 `WorkshopHit` 位于 User Layer 8。C 的射线只检测该物理层。
@@ -99,20 +103,20 @@ B 可以把 M4 的车头轮廓、引擎盖、车漆和摄影棚作为自制工�
 ```powershell
 $adb = "C:\Program Files\Unity\Hub\Editor\2022.3.62f3c1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe"
 & $adb devices
-& $adb install -r ".\Builds\V8Workshop-platform-smoke.apk"
+& $adb install -r ".\Builds\V8Workshop-three-step.apk"
 ```
 
-构建报告写入 `Builds/platform_build_report.json`，该目录不进入 Git。
+构建报告写入 `Builds/three_step_build_report.json`，该目录不进入 Git。正式三步包已在本轮 PICO Neo 3（OS 5.6.4）完成安装与冷启动，未出现 Unity 运行时异常；实际佩戴、Grip 按键、三步全流程、帧率和双眼读字仍待现场记录。
 
 ## 贡献索引
 
 | 成员 | 核心模块 | 贡献记录 |
 |---|---|---|
 | A | 仓库、平台、Android/PICO、总装 | `Docs/A/Contribution.md` |
-| B | 车间和 V8 模型 | 待提交 |
-| C | 手柄射线和命中区 | 待提交 |
-| D | 流程、移动与复位 | 待提交 |
-| E | 中文引导与真机验收 | 待提交 |
+| B | 车间和 V8 模型 | `Docs/B/Assets.md` |
+| C | 手柄射线和命中区 | `Docs/C/Controls.md` |
+| D | 流程、移动与复位 | `Docs/D/FlowTests.md` |
+| E | 中文引导与编辑器验收 | `Docs/E/Contribution.md` |
 
 ## 许可与公开范围
 

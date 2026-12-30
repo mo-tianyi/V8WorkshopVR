@@ -38,6 +38,8 @@
 - APK 包名 `com.teamv8.workshopvr`，版本 0.1.0，Minimum API 29，只包含 `arm64-v8a`。
 - 安装验证时 PICO 设备已从 USB 断开，因此本轮只完成“构建成功”和包结构检查；安装、冷启动和实际佩戴仍为待测，不记为真机通过。
 
+后续 A3 总装阶段已在另一台 PICO Neo 3（OS 5.6.4）上完成正式三步 APK 的 ADB 安装和冷启动，详见 `Docs/A/Assembly.md`。平台 Smoke 包本身的历史记录保持如上，不把后续正式包结果回填为早期 Smoke 包结果。
+
 ## 复现
 
 1. 用 Unity `2022.3.62f3c1` 打开仓库根目录。
