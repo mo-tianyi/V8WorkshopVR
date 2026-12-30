@@ -24,7 +24,9 @@
 - [A 个人平台核心提交 681bba9](https://github.com/mo-tianyi/V8WorkshopVR/commit/681bba967974d48969c276f3d8fbd8751195e102)
 - [A 平台 Pull Request #1](https://github.com/mo-tianyi/V8WorkshopVR/pull/1)
 - 合并提交：`ce498ab`，使用 Create a merge commit 保留原始功能提交。
-- A3 总装核心提交与 Pull Request 在合入后补充链接。
+- [A3 正式三步总装提交 9693992](https://github.com/mo-tianyi/V8WorkshopVR/commit/9693992)
+- [A3 总装 Pull Request #15](https://github.com/mo-tianyi/V8WorkshopVR/pull/15)
+- A3 合并提交：`2ae907c`，保留原始功能提交。
 
 ## 复现与证据
 
