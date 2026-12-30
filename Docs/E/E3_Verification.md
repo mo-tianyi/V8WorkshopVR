@@ -1,7 +1,7 @@
 # E3 验证文档｜箭头定位与材质高亮
 
 > E3 阶段：只在 `Assets/Workshop/Guide/` 和 `Assets/Workshop/Tests/E/` 工作。
-> 不改他人资源；本次仅完成本地阶段，不合并、不推送。
+> 不改他人资源；E3 代码/资源已随 `9b32397` 提交并通过 PR #13 合入 `main`（合并提交 `c4192cd`）。
 >
 > **当前状态（2026-12-30，Unity 2022.3.62f3c1，批处理 Editor Play）**：
 > 已实际执行 `WorkshopVR.EditorTools.E3HighlightTest.Run` → **RESULT=PASS**。

@@ -5,7 +5,8 @@
 > 项目：`V8WorkshopVR`，Unity 2022.3.62f3c1
 >
 > 阶段：E1（字库+面板）✅ → E2（对接 D 流程状态）✅ → E3（箭头+高亮）✅ → E4（验收材料）✅
-> **提交状态**：本地工作区，尚未 git add/commit/push，未合并（按要求先不合并）。
+> **提交状态（2026-12-30）**：已提交并推送 `feat/e-guide`（`15d1416`、`9b32397`），
+> 已通过 PR #13 以合并提交 `c4192cd` 合入 `main`。本地工作区另有非 E 的未跟踪文件，未纳入本次提交。
 
 ---
 
@@ -41,8 +42,10 @@
 
 ## 本人 commit
 
-- [查看本人核心改动](https://github.com/OWNER/V8WorkshopVR/commit/实际完整SHA) — 待提交后填写
-- [查看本人合并请求](https://github.com/OWNER/V8WorkshopVR/pull/实际编号) — 待 PR 后填写
+- [查看本人首次面板/字库提交 15d1416](https://github.com/mo-tianyi/V8WorkshopVR/commit/15d141632cd9ed56c4e59d4c0efcd1f9632aafe4)
+- [查看本人核心改动 9b32397](https://github.com/mo-tianyi/V8WorkshopVR/commit/9b3239701815270b2864fe508080f7f895b2fe68)
+- [查看本人合并请求 PR #13](https://github.com/mo-tianyi/V8WorkshopVR/pull/13)
+- [查看合并提交 c4192cd](https://github.com/mo-tianyi/V8WorkshopVR/commit/c4192cdb3ac01888d64430750a987b08fc0758ea)
 
 ## 复现步骤
 
@@ -145,7 +148,7 @@ Docs/E/
 1. 在 Unity 中打开 E_Guide / PF_Guide 做人工画面复查（最长行截断、箭头是否被挡）；
 2. 等 A 出 APK 后做头显读字 H01–H10；
 3. 提交时只 add 自己的目录和 `.meta`，不要混入 Samples/PXR 文件；
-4. PR 中填实际 commit 与 PR 编号（目前未提交/未推送，不合并）。
+4. 已完成首轮提交、PR #13 与合并；后续改动另开分支并引用新的 PR。
 
 ### A
 - 主场景放 PF_Guide 实例，把同一个 `WorkshopFlow` 拖入 `flow`，关闭 Preview Auto Play；
