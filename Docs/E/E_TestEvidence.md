@@ -2,7 +2,7 @@
 
 - **环境**：Unity 2022.3.62f3c1，Windows，编辑器批处理（`-batchmode`）中的 Editor Play 模式。TextMeshPro 3.0.7。Built-in 渲染管线。
 - **范围**：仅编辑器内实际执行；**没有** APK 构建、安装、设备启动或 PICO Neo3 头显佩戴记录。
-- **Git**：本地工作区，未提交、未推送、未合并。
+- **Git**：已提交并推送 `feat/e-guide`（`15d1416`、`9b32397`），通过 PR #13 合并入 `main`（合并提交 `c4192cd`）。
 
 ## 1. 资源生成与校验（`EGuideBuilder.BuildAll`）
 
