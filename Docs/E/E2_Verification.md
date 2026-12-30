@@ -1,5 +1,10 @@
 # E2 状态到文案可复核对照表
 
+> **当前验证状态（2026-12-30，Unity 2022.3.62f3c1，批处理 Editor Play）**：
+> - 预览九状态实际运行通过：`EGuidePreviewPlayTest.Run` → `RESULT=PASS`（见 `Docs/E/E_TestEvidence.md`）；
+> - 真实 `WorkshopFlow`（合成三步）实际运行通过：`E3HighlightTest.Run` → `RESULT=PASS`，含 Busy、Last 短反馈、Done、Reset、禁用/再启用；
+> - **尚未验证**：A 主场景真实绑定、D 的 Total=0 无效配置、APK 构建/安装、PICO Neo3 头显读字与佩戴。下表与 §六为设计与实现对照，未标「已过」的仍视为待测。
+
 > 对照 D 手册 §2.1 状态轨迹。三步版 Total=3，六步版 Total=6。
 > 每个 GuideState 组合对应唯一的 StepText / TitleText / HintText / Marker / ResetSign 外观。
 > 「Last 反馈」列标注了 HintText 短暂覆盖后 2.5 秒自动恢复的值。
@@ -59,6 +64,7 @@
 | `previewStateIndex` | `int [0,8]` | **E** | flow 为空时的预览步骤 |
 | `previewAutoPlay` | `bool` | **E** | 自动轮播预览 |
 | `previewInterval` | `float` | **E** | 轮播间隔秒，默认 2.5 |
+| `previewCue` | `Transform` | **E** | 仅静态预览用的虚拟锚点（PF_Guide/PreviewCue）；正式场景用 D 的 Cue。缺失 Cue 时隐藏箭头并给出含 Id 的诊断提示。 |
 
 ### A 的绑定步骤（在主场景 Workshop.unity 中）
 
@@ -73,6 +79,8 @@
 
 ### 4.1 编辑器静态预览（不需要 D）
 
+**自动执行结果（已过）**：`EGuidePreviewPlayTest.Run` 在 Editor Play 中加速轮播，探针记录并核对了状态 0..8 的全部 StepText/TitleText/HintText（含 Last 短反馈、Done、复位、初始化），见 `Docs/E/E_TestEvidence.md`。下面的右键菜单/手改 Inspector 项目为人工复查，未单独执行。
+
 | 步骤 | 操作 | 验证点 |
 |---|---|---|
 | T01 | 打开 E_Guide.unity，Play | InfoCanvas 显示 "1/6 打开引擎盖" |
@@ -84,6 +92,10 @@
 | T07 | 在 Inspector 改 Preview State Index=8 | StepText 为空，标题 "正在准备" |
 
 ### 4.2 编辑器联调（D 的 WorkshopFlow 已就绪）
+
+**已实际执行**：`E3HighlightTest.Run` 用 D 的真实 `WorkshopFlow`（临时场景三步，Total=3）驱动 PF_Guide，
+验证了 Total=3 初始、Busy、Last 短反馈 0.4s（测试加速）后恢复、Done、ResetAll、三轮（含一次移动中途 Reset）等。
+未覆盖：Total=0 无效配置、A 主场景的实际 steps/Cue/Tint。以下步骤中 T12/T13/T20 之后仍需人工/真机。
 
 | 步骤 | 操作 | 验证点 |
 |---|---|---|
@@ -115,10 +127,11 @@
 
 | 项目 | 阻塞原因 | 需要谁 |
 |---|---|---|
-| T10–T18 联调测试 | D 的 WorkshopFlow 未合入 main | D 先提交 feat/d-contract → A 合并 |
 | T20–T26 真机验收 | 无 APK、无 Neo3 在手 | A 构建 + C 操作 |
-| Marker 真实跟随 Cue 位置 | B 的 Cue_Harness 等锚点未交付 | B 建锚点 |
-| 材质高亮 | E3 阶段，需确认 V8Alloy._Emphasis 存在 | B/E |
+| T10 无效配置（Total=0）显示 "正在准备" | 合成测试未构造空 steps；仅预览分支验证 | E/D |
+| A 主场景真实绑定与真实 Cue/Tint | 主场景未接 GuideView/WorkshopFlow | A |
+| Marker 在 B 的 6 个真实 Cue 上的位置 | B 现有 Cue_Hood/Cue_Engine/Cue_Harness；其余待确认 | B |
+| 材质高亮逻辑 | **已过 Editor Play（属性块）**；实际渲染颜色观感未验 | E/B |
 | 头显读字检查（H01–H12） | 需 APK | A |
 | 面板在复杂背景中的对比度 | 需真机车间场景 | A/B |
 

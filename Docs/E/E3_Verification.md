@@ -1,7 +1,14 @@
 # E3 验证文档｜箭头定位与材质高亮
 
 > E3 阶段：只在 `Assets/Workshop/Guide/` 和 `Assets/Workshop/Tests/E/` 工作。
-> 不改他人资源，不提交，不推送。
+> 不改他人资源；本次仅完成本地阶段，不合并、不推送。
+>
+> **当前状态（2026-12-30，Unity 2022.3.62f3c1，批处理 Editor Play）**：
+> 已实际执行 `WorkshopVR.EditorTools.E3HighlightTest.Run` → **RESULT=PASS**。
+> 用 D 的真实 WorkshopFlow（合成三步）与 PF_Guide，两个共用 `WorkshopB/V8 Alloy` 材质的方块，
+> 验证了仅 Tint 目标高亮、切换/忙碌/Done/重置/OnDisable 还原、界面重新启用、三轮、移动中途重置、
+> 空 Tint、Tint 中 null、Cue 缺失诊断。属性块（`_Emphasis=0.65`）逐项读取；**未验**头显渲染观感、未验真实 B 场景渲染器/材质槽。
+> 详细断言与证据见 `Docs/E/E_TestEvidence.md`。
 
 ---
 
@@ -24,7 +31,7 @@
 
 | 场景 | 旧行为 | 新行为 |
 |---|---|---|
-| `active=true, cue=null` | 隐藏 Marker | 隐藏 Marker，HintText 显示 "定位标记缺失，请检查场景配置" |
+| `active=true, cue=null` | 隐藏 Marker | SetMarker 仅隐藏 Marker；由 ShowStep 写入诊断 HintText（含 Id，见 §4.2） |
 | `active=true, cue!=null` | 移到 Cue 上方 | **同**（未改） |
 | `active=false` | 隐藏 | **同** |
 
@@ -90,14 +97,23 @@
 
 ### 3.3 测试：两个共用材质只亮一个
 
+**已自动执行（Editor Play）**：`E3HighlightTest.Run` 临时场景中的 `CubeA`、`CubeB` 共用 `Tests/E/Materials/M_E3Shared.mat`（Shader=`WorkshopB/V8 Alloy`）。
+步骤 0 的 Tint 只含 CubeA → 断言 MaterialPropertyBlock `_Emphasis` CubeA=0.65、CubeB=0；sharedMaterial._Emphasis 保持 0；
+进入步骤 1 后 CubeA=0、CubeB=0.65；Busy/Done/Reset 均清高亮。**结果全部通过**（属性块层；未见头显渲染颜色）。
+
+以下为人工复查步骤：
+
 | 步骤 | 操作 | 预期 |
 |---|---|---|
-| H01 | 选中 PF_Guide → GuideView → 把 `CubeA` 的 MeshRenderer 拖入一个临时 `Tint[]` 测试 | — |
-| H02 | 实际：由于 GuideView.Tint 由 D 的 GuideState 提供，编辑器不便手动填入 → 见 §三(3.5) 手工验证步骤 |
-| H03 | 修改 emphasisValue 为 0.0 → Play | 两个 Cube 颜色不变 |
-| H04 | emphasisValue 改为 0.65 | 仅 CubeA 变色（若 shader 支持），CubeB 不变 |
+| H01 | 直接运行 `Tools`/命令行 E3HighlightTest.Run | 日志出现 `RESULT=PASS`；检查日志 PASS 项 |
+| H02 | 若手工看画面：用临时场景/测试步骤，在 Game 视图看 CubeA 与 CubeB 的观感差异 | 仅当前 Tint 方块视觉变化（此项尚未人工确认） |
+| H03 | emphasisValue=0 时不清空现有高亮？ | **行为注意**：`ApplyHighlight` 在 `emphasisValue<=0` 直接返回，不主动清除旧高亮；若运行中途把值改为 0，当前高亮仍保留直到下一次状态切换清理。当前仅作关闭新增强度用，未做运行时调参测试。 |
 
 ### 3.4 测试：中途重置
+
+**已自动执行**：Round1 完成三步并 Done 后 ResetAll；Round2 开盖 Busy 0.2s 后 ResetAll，
+验证立即回 Hood/1、Busy/Done=false、文字/箭头/高亮恢复、再等 1.2s 无延迟推进；Round3 再次完整三步并 Reset，全部通过。
+重置发生在移动中途（Hood 移动过程中），符合 E3 要求。
 
 | 步骤 | 操作 | 预期 |
 |---|---|---|
@@ -107,6 +123,9 @@
 ### 3.5 无法在 Unity 中直接操作时的纯手工验证步骤
 
 > 当你无法拖拽 Tint 数组或 D 的 WorkshopFlow 时，用以下步骤在 Inspector 中逐项确认。
+
+> 当前项目已可在 Unity 中自动运行相关测试；下表仅作无 Unity 时的人工核对参考。M01–M05 未单独人工执行，
+> 但结构校验日志已覆盖 Marker 无 Collider、E_Guide/PF_Guide 引用等情况。
 
 | 步骤 | 操作 | 验证点 |
 |---|---|---|
@@ -118,14 +137,18 @@
 
 ### 3.6 无法运行时验证的行为（需等 D/B）
 
-| 测试项 | 阻塞 | 手工确认方式 |
+> 以下原列“需等 D/B”；2026-12-30 已用合成流程实际运行部分项目，更新如下：
+
+| 测试项 | 结果 | 说明 |
 |---|---|---|
-| 两个共用材质只亮一个 | 需 D 的 Tint 数组 + V8Alloy | 检查 `ApplyHighlight` 代码逻辑，每个 Renderer 独立操作 MaterialPropertyBlock |
-| 重复三轮无残留 | 需 D 流程 | 检查 `ClearHighlight` 代码：`_highlighted` 和 `_savedBlocks` 在每次调用后清空 |
-| 空 Tint 不崩溃 | 需 D 传空数组 | 检查 `ApplyHighlight` 入口：`if (tints == null || tints.Length == 0) return` |
-| 界面重新启用 | 需完整场景 | 检查 `OnEnable` → `ApplyState(flow.Current)` → 若 Current.Tint 有效则重新高亮 |
-| Renderer 被销毁不崩溃 | 需运行时销毁 | 检查 `TryApplyEmphasis` 等效逻辑：`if (!r) continue`（Unity null 传播检测已销毁对象） |
-| 材质无 _Emphasis 不崩溃 | 需实测 | 检查 `if (mat == null || !mat.HasProperty(emphasisProperty)) continue` |
+| 两个共用材质只亮一个 | **已过 Editor Play** | 属性块 `_Emphasis` 读取；非头显视觉 |
+| 重复三轮无残留 | **已过 Editor Play** | 三轮（含中途重置、显示/隐藏、Done、Reset）后最后仅当前步高亮 |
+| 空 Tint 不崩溃 | **已过 Editor Play** | Harness 步骤 Tint 为空数组，无高亮、无异常 |
+| Tint 中 null 元素 | **已过 Editor Play** | Engine 步骤 Tint=[null, CubeB]，正常跳过 null |
+| 界面重新启用 | **已过 Editor Play** | 初始等待时禁用→高亮清零；重新启用→立即恢复并回到当前状态 |
+| Renderer 被销毁不崩溃 | **未运行测试** | 代码有 `if (!r) continue` 与 `if (r)` 判定；合成测试未销毁 Renderer |
+| 材质无 _Emphasis 不崩溃 | **未运行测试** | 代码有 `mat.HasProperty` 跳过；合成测试用的 V8 Alloy 有该属性 |
+| 原始属性块其他属性保留 | **未运行测试** | 代码用 GetPropertyBlock 保存/还原整块；未构造带其他属性（如 _Color）的对象实测 |
 
 ---
 
@@ -142,7 +165,7 @@
 
 | 场景 | 行为 |
 |---|---|
-| Cue == null 且 active=true | Marker **隐藏**，HintText 显示 "定位标记缺失，请检查场景配置" |
+| Cue == null 且 active=true | Marker **隐藏**，HintText 显示 `定位标记缺失（<Id>），请检查场景配置`（实际测试 Harness：`定位标记缺失（Harness），请检查场景配置`） |
 | Cue == null 且 active=false | Marker **隐藏**（无变化） |
 | 不会发生的错误 | **绝不**设置 `marker.position = Vector3.zero`（世界原点） |
 
@@ -164,6 +187,7 @@
 | `GuideView.hintText` | 同上（InfoCanvas/HintText） |
 | `GuideView.marker` | 同上（PF_Guide/Marker） |
 | `GuideView.resetSign` | 同上（PF_Guide/ResetSign） |
+| `GuideView.previewCue` | 已绑定 PF_Guide/PreviewCue，只给 flow 为空的静态预览用；A 正式场景绑定 flow 后不参与 |
 | `ResetSign` 上的命中 | A 在 ResetSign 根上挂 C 的 `Hit_Reset`（或 `WorkshopTarget(id=Reset)`） |
 | `emphasisProperty` | 保持默认 `"_Emphasis"`（与 V8Alloy.shader 一致） |
 | `emphasisValue` | 先保持 0.65，头显中调对比度后再定 |
@@ -174,12 +198,12 @@
 
 | 锚点 | 当前状态 | B 需做的调整 |
 |---|---|---|
-| `Cue_Hood` | 待 B 创建 | 放在车盖前沿上方 3–6 cm，不穿入盖板 |
-| `Cue_Engine` | 待 B 创建 | 放在发动机顶面中心上方 3–6 cm |
-| `Cue_Harness` | 待 B 创建 | **关键**：放在近侧线束的上方，不是双排包围盒中心（#201 两排之间是空白） |
-| `Cue_Ignition1` | 待 B 创建 | 1 缸点火组件上方 |
-| `Cue_Rail` | 待 B 创建 | 燃油轨上方 |
-| `Cue_Injector1` | 待 B 创建 | 1 缸喷油器上方 |
+| `Cue_Hood` | 已在 B 预制件/测试场景中存在（`Art/.../PF_Workbay.prefab` 等） | 核对是否位于车盖前沿上方 3–6 cm，是否被盖板遮挡；A 把它放进 `StepSpec.cue` |
+| `Cue_Engine` | 已存在（PF_Workbay / PF_V8_Service） | 核对发动机上表面中心上方；A 绑定 |
+| `Cue_Harness` | 已存在（PF_Workbay / PF_V8_Service） | **关键**：须是近侧线束上方、不是双排包围盒中心（#201 两排之间空白）；A 绑定到首演第 3 步 |
+| `Cue_Ignition1` | 未在 pf 中找到 | B 交付 1 缸点火组件上方锚点 |
+| `Cue_Rail` | 未找到 | B 交付燃油轨上方锚点 |
+| `Cue_Injector1` | 未找到 | B 交付 1 缸喷油器上方锚点 |
 | `Tint[i]` 数组 | 待 B/D 确认 | B 确认哪些 Renderer 使用 V8Alloy（含 _Emphasis），D 填入 `StepSpec.tint` |
 
 ---
@@ -188,14 +212,16 @@
 
 | 编号 | 测试项 | 结果 | 原因 |
 |---|---|---|---|
-| H01–H04 | 两个共用材质只亮一个 | **待测** | 需 V8Alloy shader 或替代 shader |
-| H10–H11 | 中途重置撤销高亮 | **待测** | 需 D 的 WorkshopFlow |
-| M01–M05 | Inspector 手工检查 | **待测** | 需打开 Unity 项目 |
-| 3.6 表格 | 空 Tint / 重启用 / 销毁 Renderer | **待测** | 需运行时环境 |
-| 4.1 | Marker 指向真实 Cue | **待测** | 需 B 交付 Cue 锚点 |
-| 4.3 | Marker 无碰撞体 | **待测** | 需检查 PF_Guide 实例 |
-| 重复三轮无残留绿发动机 | **待测** | 需完整流程 |
-| 托盘中无残留旧箭头 | **待测** | 需完整流程 + B 模型 |
+| 两个共用材质只亮一个（属性块） | **已过 Editor Play** | `E3HighlightTest.Run`；实际像素观感未验 |
+| 中途重置撤销高亮 | **已过 Editor Play** | 移动中途 Reset + 完成后 Reset |
+| 重复三轮无残留 | **已过 Editor Play** | 合成三步流程 |
+| 空 Tint / null 元素 | **已过 Editor Play** | Harness 空数组；Engine [null,CubeB] |
+| 界面重新启用恢复 | **已过 Editor Play** | 禁用→清零；启用→恢复 |
+| Marker 指向真实 Cue、偏移 5cm | **已过 Editor Play（合成 Cue）** | 仍需在 B 真实锚点/主场景复核 |
+| Marker 无碰撞体、不在命中层 | **已过结构校验** | 生成器 Validate 检查所有 Marker 子物体 Collider 数和 layer=2 |
+| Cue 缺失诊断与不落世界原点 | **已过 Editor Play** | Harness Cue=null；标题保留、诊断含 Id、箭头隐藏且未移动 |
+| 头显渲染观感（箭头可见性/蓝牌对比/高亮颜色） | **待测** | 无 APK/Neo3 |
+| 真实 B 的 Renderer/Tint 材质槽、多材质对象 | **待测** | 主场景未绑定 |
 
 ---
 

@@ -3,6 +3,11 @@
 > 场景路径：`Assets/Workshop/Tests/E/E_Guide.unity`
 > 用途：不依赖 D 的接口即可独立预览六步中文、完成态和重置外观。
 > 画布尺寸、头显读字检查步骤见本文末尾两节。
+>
+> **状态（2026-12-30）**：本文 §1–§4 描述人工从零搭建的步骤，留作复查/重建参考；
+> 本场景与 PF_Guide.prefab、中文字库已由 `Tools → E Guide → Rebuild All Assets`
+> （`Assets/Workshop/Tests/E/Editor/EGuideBuilder.cs`）实际生成并通过校验。
+> Editor Play 预览冒烟测试 `EGuidePreviewPlayTest` 已实际执行通过（见 §7）。
 
 ---
 
@@ -58,39 +63,48 @@
 
 ### 5.1 自动轮播六步
 
-进入 Play 后，观察 Game 视图，InfoCanvas 应每 2.5 秒自动切换：
+实际生成的 E_Guide 场景中 GuideView 勾选 Preview Auto Play、间隔 2.5 秒，flow 为空，
+并绑定 `PreviewCue` 虚拟锚点（局部位置 (0, 1.20, 1.4)）以显示三维箭头。进入 Play 后，
+Game 视图应为（箭头位置随 PreviewCue）：
 
 | 秒数 | StepText | TitleText | HintText |
 |---|---|---|---|
 | 0–2.5 | 1/6 | 打开引擎盖 | 瞄准前沿箭头，按右手侧握键 |
-| 2.5–5 | 2/6 | 取出 V8 发动机总成 | 瞄准发动机，按右手侧握键 |
-| 5–7.5 | 3/6 | 拆下点火线束总成 | 看向工作台，瞄准靠近你的线束 |
-| 7.5–10 | 4/6 | 拆下 1 缸点火组件 | 瞄准 1 缸点火组件，按右手侧握键 |
-| 10–12.5 | 5/6 | 拆下燃油轨及油管总成 | 瞄准燃油轨及油管总成，按右手侧握键 |
-| 12.5–15 | 6/6 | 拆下 1 缸喷油器 | 瞄准 1 缸喷油器，按右手侧握键 |
-| 15–17.5 | 6/6 | **本轮拆卸完成** | 1 缸喷油器已放入 4 号格（或重置提示） |
-| 17.5–20 | （空） | （空） | （空，模拟重置后） |
-| 20+ | 回到 1/6 | 打开引擎盖 | …循环 |
+| 2.5–5 | 2/6 | 取出 V8 发动机总成 | 引擎盖已打开（Last 短反馈；2.5 秒后才恢复操作提示） |
+| 5–7.5 | 3/6 | 拆下点火线束总成 | 发动机已落在工作台（Last 短反馈） |
+| 7.5–10 | 4/6 | 拆下 1 缸点火组件 | 点火线束总成已放入 1 号格（Last 短反馈） |
+| 10–12.5 | 5/6 | 拆下燃油轨及油管总成 | 1 缸点火组件已放入 2 号格（Last 短反馈） |
+| 12.5–15 | 6/6 | 拆下 1 缸喷油器 | 燃油轨及油管总成已放入 3 号格（Last 短反馈） |
+| 15–17.5 | 6/6 | **本轮拆卸完成** | 1 缸喷油器已放入 4 号格 ↵ 瞄准蓝色重置牌，再按一次侧握键（两行，箭头收起） |
+| 17.5–20 | 1/6 | 打开引擎盖 | 瞄准前沿箭头，按右手侧握键（复位后示例） |
+| 20–22.5 | （空） | 正在准备 | 请等待流程就绪（初始化，不显示 0/0） |
+| 22.5+ | 回到 1/6 | 打开引擎盖 | …循环 |
+
+> 注：预览每 2.5 秒切换一次，`Last` 短反馈恰好与间隔相同；自动轮播下看到的多为反馈行。
+> 若想观察操作提示，把 Preview Interval 调大（如 4）后重新 Play。
 
 ### 5.2 右键菜单手动切换
 
 在 Play Mode 中：
 1. 选中 PF_Guide → Inspector 中 GuideView 组件
 2. 右键点击组件标题 → 下拉菜单的 **"E/" 前缀项**：
+   - `E/预览：初始化（正在准备）`
    - `E/预览：1/6 引擎盖`
    - `E/预览：2/6 发动机`
    - `E/预览：3/6 线束`
+   - `E/预览：4/6 点火组件`
+   - `E/预览：5/6 燃油轨`
    - `E/预览：6/6 喷油器`
    - `E/预览：完成`
-   - `E/预览：重置后`
+   - `E/预览：复位后（Hood/1）`
 3. 每项点击后立即查看 Game 视图是否对应正确文字
 
 ### 5.3 最长中文验证
 
 | 验证项 | 方法 |
 |---|---|
-| 最长标题 "正在拆下燃油轨及油管总成" | 在预览 5/6 时，手动把代码中的 BusyTitleFor 切换出来观察；或直接在 PF_Guide_Build_Steps.md §2.7 中做静态验证 |
-| 最长提示 "瞄准蓝色重置牌，再按一次侧握键" | 在完成态检查 HintText 是否截断 |
+| 最长中文是否被字库覆盖 | 已过：生成器 183/183 与 Play 探针均通过（含"正在拆下燃油轨及油管总成"等全部 Busy/提示常量） |
+| 最长中文在 860px 文本框内是否截断 | **待人工**：Editor Play 中把 TitleText 填“正在拆下燃油轨及油管总成”、HintText 填“瞄准燃油轨及油管总成，按右手侧握键”观察是否溢出；头显再复核 |
 
 ---
 
@@ -110,6 +124,7 @@
 ### 6.2 头显读字检查步骤
 
 > ⚠️ 必须在 APK 构建后、在 PICO Neo3 双眼佩戴下执行，编辑器 Game 视图不代替头显。
+> 当前没有 APK/头显实测记录，以下全部仍为「待测」。
 
 | 编号 | 动作 | 检查项 | 预期 |
 |---|---|---|---|
@@ -140,7 +155,21 @@
 
 ## 7. 完整测试轮次
 
-在 Editor Play Mode 中完成以下三轮：
+### 已自动执行的冒烟测试（2026-12-30，Unity 2022.3.62f3c1 批处理 Editor Play）
+
+命令：
+
+```
+Unity.exe -batchmode -accept-apiupdate -projectPath <项目根> ^
+  -executeMethod WorkshopVR.EditorTools.EGuidePreviewPlayTest.Run -logFile <日志>
+```
+
+- 由 `GuideView.previewAutoPlay` 实际驱动，0.5 秒间隔（仅内存加速，不改场景文件），依次经过状态 0..8 再回到 0；
+- 探针 `EGuidePreviewProbe` 记录并逐状态核对 9 组 StepText/TitleText/HintText，全部符合预期；
+- 结果：**RESULT=PASS**（编辑器 Play；不是 APK，不是头显实测）；
+- 同时确认运行期字库 183 字符覆盖、atlasPopulationMode=Static，Console 无 "not available in font asset" 警告。
+
+### 手工复查（可选，用于观察画面观感）
 
 ### 第一轮：顺序遍历
 - [ ] 自动轮播完整经过 1/6 → 6/6 → 完成 → 重置 → 1/6
@@ -163,44 +192,51 @@
 
 ---
 
-## 7a. D 接口联调测试（WorkshopFlow 就绪后）
+## 7a. D 接口联调测试（真实 WorkshopFlow）
 
-> E2 阶段：GuideView.flow 不再为空，关闭 Preview Auto Play。
+> GuideView.flow 不再为空，关闭 Preview Auto Play 时走真实状态。
 
-在 E_Guide 场景中放入一个来自 D 的 WorkshopFlow 测试实例（或 A 主场景的实例），将 flow 字段指向它。
+**已实际执行的自动测试**：`WorkshopVR.EditorTools.E3HighlightTest.Run`
+（批处理 Editor Play，2026-12-30，结果 **RESULT=PASS**）。它建立临时场景（不保存），
+用 D 的真实 `WorkshopFlow` 配置三步（Hood/Engine/Harness，Total=3），
+两个共用 `WorkshopB/V8 Alloy` 材质的 Cube 作为 Tint，PF_Guide 实例绑定 flow，
+完整驱动 Busy、Last 反馈、Done、Reset 与界面禁用/再启用，并记录全部断言。
+下表为设计预期；自动测试覆盖情况见最右列。
 
-| 步骤 | D 的操作 | 预期 GuideView 表现 | 核对结果 |
+在 A 的主场景仍需要 A 绑定真实 WorkshopFlow 并测试（见文末未测项）。
+
+| 步骤 | D 的操作 | 预期 GuideView 表现 | 自动测试结果 |
 |---|---|---|---|
-| T10 | WorkshopFlow 初始化 Total=0 | StepText 空，标题 "正在准备" | 待测 |
-| T11 | 配 steps[0]=Hood，Total=3 | 显示 "1/3 打开引擎盖" + 操作提示 | 待测 |
-| T12 | TrySelect(Hood)，Busy=true | "1/3 正在打开引擎盖" + "请等待零件放稳"，Marker 隐藏 | 待测 |
-| T13 | 发布 Engine/2, Last=Hood | "2/3 取出 V8 发动机总成"，HintText 短暂显示 "引擎盖已打开" | 待测 |
-| T14 | 等 2.5 秒 | HintText 恢复 "瞄准发动机，按右手侧握键" | 待测 |
-| T15 | TrySelect(Engine)，Busy=true | "2/3 发动机正移向工作台" | 待测 |
-| T16 | 发布 Harness/3, Last=Engine | "3/3 拆下点火线束总成"，HintText 短暂 "发动机已落在工作台" | 待测 |
-| T17 | TrySelect(Harness)，Done=true | "3/3 本轮拆卸完成" + 重置牌提示 | 待测 |
-| T18 | ResetAll() | 回到 "1/3 打开引擎盖"，无残留文字 | 待测 |
-| T19 | 第二轮 T11→T18 | 文字不叠加、不截断 | 待测 |
+| T10 | WorkshopFlow 初始化 Total=0（steps 未配置） | StepText 空，标题 "正在准备" | **待测**（未实测无效配置流程；仅预览状态 8 验证了显示分支） |
+| T11 | 配 steps[0]=Hood，Total=3 | 显示 "1/3 打开引擎盖" + 操作提示 | 已过（测试三步） |
+| T12 | TrySelect(Hood)，Busy=true | "1/3 正在打开引擎盖" + "请等待零件放稳"，Marker 隐藏 | 已过 |
+| T13 | 发布 Engine/2, Last=Hood | "2/3 取出 V8 发动机总成"，HintText 短暂显示 "引擎盖已打开" | 已过 |
+| T14 | 等 feedbackDuration 后 | HintText 恢复 "瞄准发动机，按右手侧握键" | 已过（测试用 0.4s 加速；场景默认 2.5s） |
+| T15 | TrySelect(Engine)，Busy=true | "2/3 发动机正移向工作台" | 已过 |
+| T16 | 发布 Harness/3, Last=Engine | "3/3 拆下点火线束总成"，HintText 短暂 "发动机已落在工作台" | 已过 |
+| T17 | TrySelect(Harness)，Done=true | "3/3 本轮拆卸完成" + 重置牌提示 | 已过 |
+| T18 | ResetAll() | 回到 "1/3 打开引擎盖"，无残留文字 | 已过（含一次移动中途重置、等待 1.2s 无延迟推进） |
+| T19 | 重复多轮 | 文字不叠加、高亮无残留 | 已过（三轮，其中一轮中途重置） |
+
+> 合成测试只证明 GuideView 对真实 D 状态的反应；**A 主场景的 steps/Cue/Tint 真实绑定仍待 A 接入后复测**。
 
 ---
 
 ## 需人工完成的动作
 
-1. 在 Unity Editor 中创建 E_Guide 场景（本文 §1）
-2. 放入地面、灯光、PF_Guide（§2–3）
-3. 配置 Preview Auto Play 并进入 Play Mode（§4）
-4. 逐项核对 §5.1 的时序和文字
-5. D 接口就绪后执行 §7a 联调测试
-6. 头显读字检查（§6.2 的 H01–H12）——**编辑器和模拟器都不代劳**
-7. 根据头显结果调整字体、画布、面板位置（§6.3）
+1. 在 Unity 中打开 `E_Guide.unity`，进入 Play Mode 观察 Game 视图的观感（自动冒烟测试已过，但画面是否清楚需人眼判断）；
+2. 手动检查最长行是否被文本框裁切（§5.3）；
+3. 由 A 把 PF_Guide 放进主场景，绑定同一个 WorkshopFlow，并接入 C 的 ResetSign 命中；
+4. 由 A 构建 APK，在 PICO Neo3 上执行 §6.2 的 H01–H12 读字检查；
+5. 根据头显结果调整字体大小、画布、面板位置（§6.3）。
 
 ## 未测项（记录到 QA.md）
 
-| 未测项 | 原因 | 何时测 |
+| 未测项 | 原因 | 状态 |
 |---|---|---|
-| 真实 GuideState 驱动与联调 T10–T19 | D 接口未到 | D 合入 main 后 |
-| Busy 状态的 "正在…" 文字 | D 合入后可测 | E2 联调 |
-| Marker 跟随 Cue 位置 | 需 B 的 Cue_Harness 等锚点 | E3 阶段 |
-| 材质高亮（MaterialPropertyBlock） | 需 B 的 Renderer + V8Alloy._Emphasis | E3 阶段 |
-| 头显 APK 实测 | 需 A 的完整构建链 | 首演日前 |
-| 双眼读字 H01–H12 | 需 APK + Neo3 真机 | 首演日前 |
+| 真实 D 的 Total=0 无效配置显示 | 合成测试未构造空 steps | **待测** |
+| A 主场景实际绑定（flow、Cue、Tint、Reset 命中） | 尚未接线 | **待测** |
+| B 的 6 个真实 Cue 锚点位置 | B 已有 Cue_Hood/Cue_Engine/Cue_Harness（见 Art 预制件）；其余三件及实际位置待 B 确认 | **待测** |
+| 高亮的实际颜色观感/遮挡 | 属性块逻辑已 Play 验证；未见真机渲染效果 | **待测** |
+| 头显 APK 实测 | 需 A 的完整构建链 | **待测** |
+| 双眼读字 H01–H12 | 需 APK + Neo3 真机 | **待测** |

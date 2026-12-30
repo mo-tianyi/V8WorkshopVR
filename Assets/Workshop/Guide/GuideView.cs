@@ -63,6 +63,8 @@ namespace WorkshopVR
         [Tooltip("自动轮播。")]
         public bool previewAutoPlay;
         [Min(0.3f)] public float previewInterval = 2.5f;
+        [Tooltip("静态预览时使用的虚拟定位锚点；正式场景由 D 的 Cue 提供。")]
+        public Transform previewCue;
 
         // ═══════════════════ 内部状态 ═══════════════════
 
@@ -212,6 +214,9 @@ namespace WorkshopVR
                 // 等待选择：显示标题 + 操作提示 + 箭头 + 高亮
                 string title  = TitleFor(s.Id);
                 string action = ActionFor(s.Id);
+                // Cue 缺失：保留中文标题，并把操作提示替换为可定位的诊断信息。
+                if (s.Cue == null)
+                    action = $"定位标记缺失（{s.Id}），请检查场景配置";
                 SetTexts(progress, title, action);
                 SetMarker(s.Cue, true);
                 ApplyHighlight(s.Tint);
@@ -248,10 +253,8 @@ namespace WorkshopVR
             }
             else if (active && cue == null)
             {
-                // Cue 缺失：隐藏箭头，在 HintText 放入诊断提示（保留已显示的名称）
+                // Cue 缺失：隐藏箭头；诊断文字由调用方写入 HintText。
                 marker.gameObject.SetActive(false);
-                if (hintText != null)
-                    hintText.text = "定位标记缺失，请检查场景配置";
             }
             else
             {
@@ -488,7 +491,7 @@ namespace WorkshopVR
                     {
                         Id = TargetId.Hood, Last = TargetId.None,
                         Step = 1, Total = 6, Busy = false, Done = false,
-                        Cue = null, Tint = Array.Empty<Renderer>()
+                        Cue = previewCue, Tint = Array.Empty<Renderer>()
                     });
                     break;
                 case 8: // 初始化
@@ -500,7 +503,7 @@ namespace WorkshopVR
                     {
                         Id = p.id, Last = p.last, Step = p.step, Total = p.total,
                         Busy = p.busy, Done = p.done,
-                        Cue = null, Tint = Array.Empty<Renderer>()
+                        Cue = previewCue, Tint = Array.Empty<Renderer>()
                     });
                     break;
             }

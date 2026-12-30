@@ -4,7 +4,9 @@
 > 结果：**已过 / 失败 / 待测 / 受阻**。
 > 环境：**Editor**（编辑器 Play）| **Build**（APK 构建成功）| **Install**（安装到设备）| **HMD**（真机佩戴完成全过程）。
 >
-> **最后更新**：未收到实测数据。以下全部「待测」。每次实测后新开一组记录，填入包名、短 SHA、设备、日期。
+> **最后更新**：2026-12-30。编辑器侧自动测试已实际执行（Unity 2022.3.62f3c1，批处理 Editor Play）；**没有 APK / 安装 / PICO Neo3 头显实测数据**，
+> 因此所有 Build/Install/HMD 条目仍为「待测」。每次实测后新开一组记录，填入包名、短 SHA、设备、日期。
+> 证据汇总见 `Docs/E/E_TestEvidence.md`。
 
 ---
 
@@ -42,13 +44,13 @@
 
 | 编号 | 环境 | 预期现象 | 实际结果 | 证据 | 责任人 | 复测方式 |
 |---|---|---|---|---|---|---|
-| **E00-Font** | Editor | Font Asset Creator 生成 SDF 后，GuideCharacters.txt 中 70+ 字均有纹理坐标。擎缸轨喷握束油器燃牌不缺 | 待测 | — | E | 重新生成 SDF，逐字查 Character Table |
-| **E00-Panel** | Editor | Play 模式自动轮播：1/6→…→6/6→完成→复位→循环，每步标题/提示对应 E 手册 §2 | 待测 | — | E | 对照 E2_Verification.md 表格逐行核对 |
+| **E00-Font** | Editor | 静态 SDF 字库覆盖全部 183 个必需字符（含擎缸轨喷握束油器燃牌）；missing=0；Atlas 2048² Static | **已过（Editor）** | EGuideBuilder 构建日志 + EGuidePreviewProbe 运行期检查；见 E_TestEvidence.md | E | 改文案后重新运行 `Tools → E Guide → Rebuild All Assets` 并复跑预览测试 |
+| **E00-Panel** | Editor | Play 模式自动轮播 9 个状态：1/6→…→6/6→完成→复位→正在准备→循环，每步标题/提示符合 E2 映射 | **已过（Editor Play）** | `EGuidePreviewPlayTest.Run` → RESULT=PASS，九状态文本逐项核对；见 E_TestEvidence.md | E | 重新执行批处理命令（E_TestEvidence.md §2） |
 | **E00-Longest** | Editor | 最长标题 "正在拆下燃油轨及油管总成" 在 56pt/860px 框内不截断 | 待测 | — | E | TitleText 填入最长标题后检查 |
-| **E3-01** | Editor | 两个共用材质的 Cube，只高亮 Tint 数组中的那一个 | 待测 | — | E | 需 V8Alloy shader |
-| **E3-02** | Editor | 中途重置：高亮撤销，颜色恢复 | 待测 | — | E | 需 D WorkshopFlow |
-| **E3-03** | Editor | 重复三轮：无残留高亮 | 待测 | — | E | 需完整流程 |
-| **E3-04** | Editor | 空 Tint 数组：不崩溃，箭头和名称正常显示 | 待测 | — | E | 需 D 传递空数组 |
+| **E3-01** | Editor | 两个共用材质的 Cube，只高亮 Tint 数组中的那一个（属性块读取） | **已过（Editor Play）** | `E3HighlightTest.Run` → RESULT=PASS（CubeA=0.65/CubeB=0，sharedMaterial 保持 0） | E | 重新执行 E3HighlightTest.Run |
+| **E3-02** | Editor | 中途重置：高亮撤销，恢复当前步；Busy 中途重置后无延迟推进 | **已过（Editor Play）** | `E3HighlightTest.Run` Round2（移动中 Reset，等 1.2s 仍 1/3） | E | 同上 |
+| **E3-03** | Editor | 重复三轮：无残留高亮 | **已过（Editor Play）** | `E3HighlightTest.Run` 三轮（含 Done/Reset）后仅当前步高亮 | E | 同上 |
+| **E3-04** | Editor | 空 Tint 数组：不崩溃，名/诊断正常，不误高亮 | **已过（Editor Play）** | `E3HighlightTest.Run` Harness 空 Tint + Cue=null：诊断文字保留标题、箭头隐藏 | E | 同上 |
 | **E3-05** | HMD | 第六步箭头指在 1 缸喷油器上方 3–6 cm | 待测 | — | B/E | 需 B 的 Cue_Injector1 |
 
 ---
@@ -102,10 +104,10 @@
 
 | 阶段 | 已完成 | 待做 |
 |---|---|---|
-| E1 字库与字体 | GuideCharacters.txt、Fonts.md | Font Asset Creator 实际生成；头显缺字检查 |
-| E1 面板搭建 | GuideView.cs、PF_Guide_Build_Steps.md | 在 Unity 中建 Prefab + E_Guide 场景 |
-| E2 流程对接 | GuideView.cs 订阅逻辑、E2_Verification.md | 等 D 合入后联调 T10–T19 |
-| E3 箭头与高亮 | GuideView.cs 高亮系统、E3_Verification.md | 需 V8Alloy + Cue 锚点 + D WorkshopFlow |
-| E4 验收材料 | QA.md（本表）、Demo.md | **待收到实测数据后填入** |
+| E1 字库与字体 | Noto 字体+许可已保存；静态 SDF 183/183 已生成并校验；E00-Font 已过 | PICO 头显缺字/读字检查 |
+| E1 面板搭建 | PF_Guide.prefab、E_Guide.unity、材质、GuideView 已由 Unity API 生成并通过结构校验 | 人工打开查看外观、最长行截断检查、A 主场景引用 |
+| E2 流程对接 | E00-Panel Editor Play 已过；真实 D 的合成三步联调（E3HighlightTest）已过 | A 主场景真实绑定、D 的 Total=0 无效配置、APK/头显 |
+| E3 箭头与高亮 | E3-01..04 Editor Play 已过；Marker/Cue 缺省诊断/E_Guide 预览已验证 | 真实 B 的 6 个 Cue/Tint 绑定、头显颜色与观感、销毁 Renderer/无属性材质未实测 |
+| E4 验收材料 | QA.md、Demo.md、E_TestEvidence.md | 收到真实头显记录后按组填入；Demo 暂只标 Editor 预览可用 |
 
 > 没有证据一律待测。不推断帧率，不虚构通过记录、参与者姓名或课堂要求。

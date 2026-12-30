@@ -2,6 +2,52 @@
 
 > 按 E 手册第 3.2 节。搭建者：E。最终交付 `Assets/Workshop/Guide/PF_Guide.prefab`。
 > 蓝牌不写点击回调——命中由 C 做，A 在 ResetSign 上接 C 的 Hit_Reset。
+>
+> **当前状态（2026-12-30）**：Prefab 已用 `Tools → E Guide → Rebuild All Assets`
+> （`Assets/Workshop/Tests/E/Editor/EGuideBuilder.cs`，Unity 2022.3.62f3c1 批处理）实际生成并通过结构校验。
+> 下面保留从零手工搭建的步骤供复查；**实际生成的取值**以 §0 为准（与手工稿的少量差异：HintText 高 100、
+> 预览锚点 PreviewCue、Marker 子物体比例与位置、ResetText 与 Plate 同级等）。
+
+## 0. 实际生成结果（请以这里为准）
+
+文件：
+
+| 产物 | 路径 |
+|---|---|
+| Prefab | `Assets/Workshop/Guide/PF_Guide.prefab` |
+| 字库 | `Assets/Workshop/Guide/Fonts/WorkshopCN SDF.asset`（Static，2048×2048，183 字） |
+| 箭头材质 | `Assets/Workshop/Guide/Materials/M_Marker.mat`（Unlit/Color，橙 (1, 0.55, 0.08)） |
+| 蓝牌材质 | `Assets/Workshop/Guide/Materials/M_ResetSign.mat`（Unlit/Color，蓝 (0.10, 0.32, 0.85)） |
+
+层级：
+
+```text
+PF_Guide                                 Editor 根，Transform(0,0,0) scale(1,1,1)，挂 GuideView
+  InfoCanvas                             Canvas WorldSpace；Rect 900×270；localScale 0.0008；
+                                         localPosition (0, 1.55, 1.4)；CanvasScaler ConstantPixelSize；无 GraphicRaycaster
+    Panel                                Image 深色 (0.04,0.06,0.10,0.82)，Stretch，raycastTarget=false
+    StepText                             TextMeshProUGUI，48 Bold，亮黄(1,0.86,0.35)，左上 (20,-12)，160×60，raycastTarget=false
+    TitleText                            TextMeshProUGUI，56 Bold，白，左上 (20,-74)，860×64，raycastTarget=false
+    HintText                             TextMeshProUGUI，36 Normal，浅灰蓝(0.86,0.89,0.93)，左上 (20,-150)，860×100，raycastTarget=false
+  Marker                                 layer=Ignore Raycast；默认 localPosition (0,1.6,1.4)；**无 Collider**
+    Pole                                 Cylinder；localPos (0,0.22,0)；scale (0.012,0.14,0.012)；无 Collider；不投/收阴影
+    WingL                                Cube；localPos (-0.025,0.05,0)；scale (0.012,0.11,0.012)；rotZ=30°；无 Collider
+    WingR                                Cube；localPos (0.025,0.05,0)；scale (0.012,0.11,0.012)；rotZ=-30°；无 Collider
+  PreviewCue                             仅静态预览用的虚拟锚点，layer=Ignore Raycast，localPos (0,1.20,1.4)
+  ResetSign                              局部坐标 (0.95,0.95,1.45)，scale(1,1,1)；**无任何脚本/交互组件**
+    Plate                                Cube；scale (0.24,0.12,0.016)；M_ResetSign；**保留 BoxCollider** 给 C 命中
+    ResetText                            TextMeshPro(3D)；与 Plate 同级；localPos(0,0,-0.012)；localScale 0.001；
+                                         Rect 200×80；fontSize 72 Bold；Text="重置"；白色居中；raycastTarget=false
+```
+
+GuideView 实际绑定：`stepText/titleText/hintText` 指向三个文本，`marker` → Marker，`resetSign` → ResetSign，
+`previewCue` → PreviewCue，`flow` 留空；`markerFacePlayer=true`、`feedbackDuration=2.5`、
+`emphasisProperty="_Emphasis"`、`emphasisValue=0.65`、`previewAutoPlay=false`（Prefab 默认；E_Guide 场景实例打开自动播放）。
+三维箭头尖端在 Marker 原点上方约 2–3 cm，GuideView 把 Marker 放在 `cue.position + up*0.05`，即尖端约在 Cue 上方 5 cm。
+
+自动生成时的结构校验（批处理日志，已通过）：Canvas 900×270 且 scale 0.0008、无 GraphicRaycaster；
+三文本 Font Asset 全部指向 `WorkshopCN SDF` 且 raycastTarget=false；Marker 子物体无 Collider 且都在 Ignore Raycast 层；
+ResetSign 有 Plate 碰撞体、子物体除 TMP 文字外没有任何 MonoBehaviour；四段 TMP 引用同一字库，ResetText 文本为“重置”。
 
 ## 前置条件
 
@@ -38,7 +84,7 @@
 | 步骤 | 操作 |
 |---|---|
 | 1 | 选中 InfoCanvas 的 RectTransform：<br> Width = **900**<br> Height = **270**<br> Scale X/Y/Z = **0.0008**（≈ 72 cm × 21.6 cm 在世界空间）<br> ——也可先设 Scale = 0.001，最后在头显中调—— |
-| 2 | Position：放在玩家前方偏左上，例如 (0.2, 1.55, 1.4)。Y 高度确保不挡车盖和工台。戴头显后再精调。 |
+| 2 | Position：放在玩家前方（实际生成 (0, 1.55, 1.4)）。Y 高度确保不挡车盖和工台。戴头显后再精调。 |
 
 ### 2.3 背景面板（可选但推荐）
 
@@ -71,7 +117,7 @@
 | 步骤 | 操作 |
 |---|---|
 | 1 | 右键 InfoCanvas → UI → Text - TextMeshPro，命名为 `HintText` |
-| 2 | RectTransform：下方。Width=860, Height=50, Pos X=20, Pos Y=-150 |
+| 2 | RectTransform：下方。Width=860, Height=100（两行足够），Pos X=20, Pos Y=-150 |
 | 3 | TextMeshPro - Text (UI)：<br> Text = `瞄准前沿箭头，按右手侧握键`（占位）<br> Font Asset = `WorkshopCN SDF`<br> Font Size = **36**<br> Vertex Color = 浅灰 (200, 200, 200)<br> Alignment = Left, Middle<br> Raycast Target = **关** |
 
 ### 2.7 最长行验证
@@ -183,13 +229,16 @@
 
 ## 需人工完成的动作（E 在 Unity 中操作）
 
-1. Font Asset Creator 的每一步（见 Fonts.md §2）
-2. PF_Guide 的每一个 Create / Add Component / 拖拽绑定操作（见本文各层）
-3. 最长行文字截断验证（见 §2.7）
-4. 保存 Prefab 后，在 Project 中双击打开确认层级完整
-5. 若有备选字体 Noto Sans SC，同样生成一份 SDF 做对比
+1. 在 Unity 中双击打开 `PF_Guide.prefab`，按 §0 / §第六层检查层级、参数和外观（自动结构校验已过）；
+2. 做最长行截断的人工目视验证（见 §2.7）——自动测试只验证了字符覆盖和文本赋值；
+3. 由 A 在主场景实例上绑定 `flow`、关闭 Preview Auto Play、接入 C 的命中；
+4. 头显中确认箭头位置、不挡视线、蓝色重置牌可见。
 
-**自动生成的文件**（已由 Agent 产出，放置即可）：
-- `Assets/Workshop/Guide/Fonts/GuideCharacters.txt`
-- `Assets/Workshop/Guide/GuideView.cs`（编译后 Inspector 可见 GuideView 组件）
-- `Docs/E/Fonts.md`
+**已实际生成的文件**：
+- `Assets/Workshop/Guide/Fonts/GuideCharacters.txt`（UTF-8，183 个必需字符）
+- `Assets/Workshop/Guide/Fonts/NotoSansCJKsc-Regular.otf` + `LICENSE.txt`（Noto，SIL OFL 1.1）
+- `Assets/Workshop/Guide/Fonts/WorkshopCN SDF.asset`
+- `Assets/Workshop/Guide/GuideView.cs`
+- `Assets/Workshop/Guide/PF_Guide.prefab` 与 `Materials/M_Marker.mat`、`M_ResetSign.mat`
+- `Assets/Workshop/Tests/E/E_Guide.unity` 与测试/生成器脚本
+- `Docs/E/*.md`
